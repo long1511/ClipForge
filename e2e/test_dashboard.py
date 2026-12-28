@@ -61,7 +61,8 @@ def test_run_example_and_play_video(server):
         info = page.evaluate(
             "async () => { const r = await fetch(document.getElementById('video').src);"
             " const b = await r.arrayBuffer(); return [r.status, r.headers.get('content-type'), b.byteLength]; }")
-        assert info[0] == 200 and info[1] == "video/mp4" and info[2] > 1000
+        # 206 when Chrome already fetched the file with Range requests for the <video> tag.
+        assert info[0] in (200, 206) and info[1] == "video/mp4" and info[2] > 1000
         if can_play:
             duration = page.wait_for_function(
                 "() => { const v = document.getElementById('video'); return v && v.readyState >= 1 && v.duration; }",
