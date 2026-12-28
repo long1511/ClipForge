@@ -44,7 +44,11 @@ def server(tmp_path: Path):
 
 def test_run_example_and_play_video(server):
     with playwright.sync_playwright() as p:
-        browser = p.chromium.launch()
+        # Playwright's bundled Chromium has no H.264/AAC codecs; Google Chrome does.
+        try:
+            browser, can_play = p.chromium.launch(channel="chrome"), True
+        except Exception:  # noqa: BLE001
+            browser, can_play = p.chromium.launch(), False
         page = browser.new_page()
         page.goto(server)
         page.fill("#key", "e2e-key")
@@ -54,8 +58,13 @@ def test_run_example_and_play_video(server):
         row = page.locator("#jobs tr").first
         playwright.expect(row.locator("td.done")).to_have_text("done", timeout=60_000)
         row.get_by_role("button", name="Play").click()
-        duration = page.wait_for_function(
-            "() => { const v = document.getElementById('video'); return v && v.readyState >= 1 && v.duration; }",
-            timeout=20_000).json_value()
-        assert 3.5 <= duration <= 4.5  # two 2-second scenes
+        info = page.evaluate(
+            "async () => { const r = await fetch(document.getElementById('video').src);"
+            " const b = await r.arrayBuffer(); return [r.status, r.headers.get('content-type'), b.byteLength]; }")
+        assert info[0] == 200 and info[1] == "video/mp4" and info[2] > 1000
+        if can_play:
+            duration = page.wait_for_function(
+                "() => { const v = document.getElementById('video'); return v && v.readyState >= 1 && v.duration; }",
+                timeout=20_000).json_value()
+            assert 3.5 <= duration <= 4.5  # two 2-second scenes
         browser.close()
