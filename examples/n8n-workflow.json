@@ -1,0 +1,59 @@
+{
+  "name": "ClipForge - batch from sheet rows",
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build one storyboard per input row, sign the body for ClipForge.\nconst crypto = require('crypto');\nconst rows = $input.all().map(i => i.json);\nconst storyboards = rows.map(r => ({\n  title: r.title || 'Untitled',\n  style: r.style || 'cinematic, natural light',\n  aspect_ratio: r.aspect_ratio || '9:16',\n  scenes: String(r.scenes || '').split('|').filter(Boolean).map(a => ({ action: a.trim(), duration: 4 }))\n}));\nconst body = JSON.stringify({ storyboards, budget_usd: 5, callback_url: 'http://n8n:5678/webhook/clipforge-done' });\nconst ts = String(Math.floor(Date.now() / 1000));\nconst sig = 'sha256=' + crypto.createHmac('sha256', $env.WEBHOOK_SECRET).update(ts + '.' + body).digest('hex');\nconst key = crypto.createHash('sha256').update(body).digest('hex').slice(0, 32);\nreturn [{ json: { body, ts, sig, key } }];"
+      },
+      "name": "Build signed request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.CLIPFORGE_URL}}/hooks/n8n/batch",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {"name": "Content-Type", "value": "application/json"},
+            {"name": "X-ClipForge-Timestamp", "value": "={{$json.ts}}"},
+            {"name": "X-ClipForge-Signature", "value": "={{$json.sig}}"},
+            {"name": "X-Idempotency-Key", "value": "={{$json.key}}"}
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{$json.body}}"
+      },
+      "name": "Submit batch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "clipforge-done",
+        "responseMode": "onReceived"
+      },
+      "name": "Job finished callback",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 220]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {"main": [[{"node": "Build signed request", "type": "main", "index": 0}]]},
+    "Build signed request": {"main": [[{"node": "Submit batch", "type": "main", "index": 0}]]}
+  }
+}

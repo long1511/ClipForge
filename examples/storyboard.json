@@ -1,0 +1,22 @@
+{
+  "characters": [
+    {"name": "Mai", "description": "a young Vietnamese woman, short black hair, red raincoat, silver hoop earrings"},
+    {"name": "Bao", "description": "an old street vendor with a grey beard, conical hat and a blue apron"}
+  ],
+  "storyboard": {
+    "title": "Banh mi in the rain",
+    "style": "cinematic, warm evening light, shallow depth of field, 35mm film look",
+    "aspect_ratio": "9:16",
+    "negative_prompt": "text, watermark, extra fingers, blurry faces",
+    "seed": 42,
+    "scenes": [
+      {"action": "Mai runs through a rainy Hanoi alley holding a newspaper over her head",
+       "camera": "handheld tracking shot", "duration": 3, "characters": ["Mai"]},
+      {"action": "Bao hands Mai a warm banh mi from his cart, steam rising",
+       "camera": "medium shot", "dialogue": "Still hot, eat it before the rain gets it.",
+       "duration": 4, "characters": ["Mai", "Bao"]},
+      {"action": "Mai smiles and takes a bite under the cart's umbrella",
+       "camera": "slow push-in close-up", "duration": 3, "characters": ["Mai"]}
+    ]
+  }
+}
