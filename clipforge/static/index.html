@@ -5,32 +5,79 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ClipForge</title>
 <style>
-  :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#4ade80; --bad:#f87171; }
+  :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#4ade80; --bad:#f87171; }
   * { box-sizing: border-box; }
   body { margin:0; font:14px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--text); }
-  main { max-width: 960px; margin: 0 auto; padding: 16px; }
+  main { max-width: 1000px; margin: 0 auto; padding: 16px; }
   h1 { font-size: 20px; margin: 8px 0 16px; }
+  h2 { font-size: 15px; margin: 0 0 10px; }
   .card { background:var(--card); border-radius:8px; padding:12px 16px; margin-bottom:12px; }
-  input, button { font:inherit; padding:6px 10px; border-radius:6px; border:1px solid #334155; background:#0b1222; color:var(--text); }
+  input, select, textarea, button { font:inherit; padding:6px 10px; border-radius:6px; border:1px solid var(--line); background:#0b1222; color:var(--text); }
+  textarea { width:100%; resize:vertical; min-height:38px; }
   button { background:var(--accent); color:#0f172a; border:0; cursor:pointer; font-weight:600; }
+  button.ghost { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  button.danger { background:transparent; color:var(--bad); border:1px solid var(--bad); padding:4px 8px; }
+  button:disabled { opacity:.5; cursor:wait; }
+  label { color:var(--muted); font-size:12px; display:block; margin-bottom:2px; }
   table { width:100%; border-collapse: collapse; }
-  th, td { text-align:left; padding:6px 4px; border-bottom:1px solid #334155; }
+  th, td { text-align:left; padding:6px 4px; border-bottom:1px solid var(--line); vertical-align:top; }
   .done { color:var(--ok); } .failed { color:var(--bad); } .muted { color:var(--muted); }
-  video { width:100%; max-height:420px; background:#000; border-radius:6px; margin-top:8px; }
+  video { width:100%; max-height:460px; background:#000; border-radius:6px; margin-top:8px; }
   .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; }
+  .scene { border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:8px; }
+  .scene-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { border:1px solid var(--line); border-radius:14px; padding:2px 10px; font-size:12px; display:flex; gap:4px; align-items:center; }
+  .prompt { background:#0b1222; border:1px solid var(--line); border-radius:6px; padding:8px; margin:6px 0; font-size:13px; white-space:pre-wrap; }
+  .err { color:var(--bad); }
 </style>
 </head>
 <body>
 <main>
   <h1>ClipForge</h1>
+
   <div class="card row">
-    <label for="key">API key</label>
+    <label for="key" style="margin:0">API key</label>
     <input id="key" type="password" autocomplete="off" placeholder="X-API-Key">
     <button id="save">Save</button>
-    <button id="run-example">Run example storyboard</button>
+    <button id="run-example" class="ghost">Run example storyboard</button>
     <span id="msg" class="muted"></span>
   </div>
+
   <div class="card">
+    <h2>1. Characters</h2>
+    <div class="row">
+      <input id="char-name" placeholder="Name (e.g. Lan)" style="flex:0 1 160px">
+      <input id="char-desc" placeholder="Fixed look: hair, clothes, accessories…" style="flex:1 1 300px">
+      <button id="add-char">Add character</button>
+    </div>
+    <div id="char-list" class="chips" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2>2. Storyboard</h2>
+    <div class="grid">
+      <div><label for="sb-title">Title</label><input id="sb-title" value="Hoi An evening" style="width:100%"></div>
+      <div><label for="sb-style">Style</label><input id="sb-style" value="cinematic, warm lantern light, 35mm film look" style="width:100%"></div>
+      <div><label for="sb-aspect">Aspect ratio</label><select id="sb-aspect" style="width:100%"><option value="9:16">9:16 (TikTok, Reels, Shorts)</option><option value="16:9">16:9 (YouTube)</option></select></div>
+      <div><label for="sb-negative">Negative prompt</label><input id="sb-negative" value="text, watermark, distorted hands" style="width:100%"></div>
+      <div><label for="sb-seed">Seed</label><input id="sb-seed" type="number" min="0" value="0" style="width:100%"></div>
+      <div><label for="sb-budget">Budget (USD)</label><input id="sb-budget" type="number" min="0.01" step="0.01" value="1" style="width:100%"></div>
+    </div>
+    <h2 style="margin-top:14px">Scenes</h2>
+    <div id="scenes"></div>
+    <div class="row">
+      <button id="add-scene" class="ghost">+ Add scene</button>
+      <span style="flex:1"></span>
+      <button id="preview" class="ghost">Preview prompts &amp; cost</button>
+      <button id="run">Generate video</button>
+    </div>
+    <div id="preview-box" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <h2>3. Jobs</h2>
     <table>
       <thead><tr><th>Job</th><th>Status</th><th>Spent</th><th>Generations</th><th>Cache hits</th><th></th></tr></thead>
       <tbody id="jobs"></tbody>
@@ -41,17 +88,114 @@
 <script>
 const $ = (id) => document.getElementById(id);
 let key = "";
+let characters = [];
 try { key = sessionStorage.getItem("clipforge-key") || ""; } catch (e) {}
 $("key").value = key;
 
 async function api(path, opts = {}) {
   const res = await fetch(path, { ...opts, headers: { "Content-Type": "application/json", "X-API-Key": key, ...(opts.headers || {}) } });
-  if (!res.ok) throw new Error(path + " -> HTTP " + res.status);
+  if (!res.ok) {
+    let detail = "";
+    try { const body = await res.json(); detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail); } catch (e) {}
+    throw new Error(path + " -> HTTP " + res.status + (detail ? ": " + detail : ""));
+  }
   return res.json();
 }
+function el(tag, props = {}, ...children) {
+  const n = document.createElement(tag);
+  Object.assign(n, props);
+  for (const c of children) n.append(c);
+  return n;
+}
+function say(text, isError) { $("msg").textContent = text; $("msg").className = isError ? "err" : "muted"; }
 
+// ---- characters ---------------------------------------------------------------
+async function loadCharacters() {
+  if (!key) return;
+  try { characters = await api("/characters"); } catch (e) { return say(e.message, true); }
+  $("char-list").replaceChildren(...characters.map(c => el("span", { className: "chip", title: c.description }, el("b", { textContent: c.name }), el("span", { className: "muted", textContent: c.description }))));
+  document.querySelectorAll(".scene").forEach(renderSceneChars);
+}
+$("add-char").onclick = async () => {
+  const name = $("char-name").value.trim(), description = $("char-desc").value.trim();
+  if (!name || !description) return say("Character needs a name and a description", true);
+  try {
+    await api("/characters", { method: "POST", body: JSON.stringify({ name, description }) });
+    $("char-name").value = ""; $("char-desc").value = "";
+    say("Added character " + name);
+    loadCharacters();
+  } catch (e) { say(e.message, true); }
+};
+
+// ---- scenes -------------------------------------------------------------------
+function renderSceneChars(box) {
+  const holder = box.querySelector(".scene-chars");
+  const checked = new Set([...holder.querySelectorAll("input:checked")].map(i => i.value));
+  holder.replaceChildren(...(characters.length ? characters.map(c => el("label", { className: "chip" },
+      el("input", { type: "checkbox", value: c.id, checked: checked.has(c.id) || (box.dataset.fresh === "1" && characters.length === 1) }),
+      c.name)) : [el("span", { className: "muted", textContent: "Add a character first (optional)" })]));
+  box.dataset.fresh = "0";
+}
+function addScene(data = {}) {
+  const box = el("div", { className: "scene" });
+  box.dataset.fresh = "1";
+  const remove = el("button", { className: "danger", textContent: "Remove", type: "button" });
+  remove.onclick = () => { box.remove(); numberScenes(); };
+  box.append(
+    el("div", { className: "scene-head" }, el("b", { className: "scene-no" }), remove),
+    el("label", { textContent: "Action" }), el("textarea", { className: "s-action", value: data.action || "", placeholder: "What happens in this shot" }),
+    el("div", { className: "grid", style: "margin-top:6px" },
+      el("div", {}, el("label", { textContent: "Camera" }), el("input", { className: "s-camera", value: data.camera || "", placeholder: "close-up, tracking shot…", style: "width:100%" })),
+      el("div", {}, el("label", { textContent: "Dialogue (optional)" }), el("input", { className: "s-dialogue", value: data.dialogue || "", style: "width:100%" })),
+      el("div", {}, el("label", { textContent: "Duration (s, max 8)" }), el("input", { className: "s-duration", type: "number", min: "1", max: "8", step: "0.5", value: data.duration || 3, style: "width:100%" }))),
+    el("label", { textContent: "Characters in this scene", style: "margin-top:6px" }), el("div", { className: "chips scene-chars" }));
+  $("scenes").append(box);
+  renderSceneChars(box);
+  numberScenes();
+}
+function numberScenes() { document.querySelectorAll(".scene .scene-no").forEach((n, i) => n.textContent = "Scene " + (i + 1)); }
+$("add-scene").onclick = () => addScene();
+
+function readStoryboard() {
+  const scenes = [...document.querySelectorAll(".scene")].map(box => ({
+    action: box.querySelector(".s-action").value.trim(),
+    camera: box.querySelector(".s-camera").value.trim(),
+    dialogue: box.querySelector(".s-dialogue").value.trim(),
+    duration: Number(box.querySelector(".s-duration").value),
+    character_ids: [...box.querySelectorAll(".scene-chars input:checked")].map(i => i.value),
+  }));
+  if (!scenes.length) throw new Error("Add at least one scene");
+  scenes.forEach((s, i) => { if (!s.action) throw new Error("Scene " + (i + 1) + " needs an action"); });
+  return { title: $("sb-title").value.trim(), style: $("sb-style").value.trim(), aspect_ratio: $("sb-aspect").value,
+           negative_prompt: $("sb-negative").value.trim(), seed: Number($("sb-seed").value) || 0, scenes };
+}
+async function saveStoryboard() {
+  const sb = await api("/storyboards", { method: "POST", body: JSON.stringify(readStoryboard()) });
+  return sb.id;
+}
+$("preview").onclick = async () => {
+  try {
+    const sid = await saveStoryboard();
+    const p = await api("/storyboards/" + encodeURIComponent(sid) + "/preview");
+    $("preview-box").replaceChildren(
+      el("div", {}, el("b", { textContent: "Estimated cost: $" + p.estimated_cost_usd.toFixed(2) }), el("span", { className: "muted", textContent: " · provider " + p.provider + " · nothing generated yet" })),
+      ...p.prompts.map((t, i) => el("div", { className: "prompt" }, el("b", { textContent: "Scene " + (i + 1) + ": " }), t)));
+    say("Preview ready");
+  } catch (e) { say(e.message, true); }
+};
+$("run").onclick = async () => {
+  $("run").disabled = true;
+  try {
+    const sid = await saveStoryboard();
+    const batch = await api("/batches", { method: "POST", body: JSON.stringify({ storyboard_ids: [sid], budget_usd: Number($("sb-budget").value) }) });
+    say("queued " + batch.job_ids.join(", "));
+    refresh();
+  } catch (e) { say(e.message, true); }
+  finally { $("run").disabled = false; }
+};
+
+// ---- jobs ---------------------------------------------------------------------
 function cell(text, cls) { const td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; return td; }
-
 async function refresh() {
   if (!key) return;
   try {
@@ -65,21 +209,23 @@ async function refresh() {
                 cell(r.generations ?? "-"), cell(r.cache_hits ?? "-"));
       const td = document.createElement("td");
       if (j.has_video) {
-        const b = document.createElement("button"); b.textContent = "Play"; b.onclick = () => play(j.id); td.append(b);
+        const b = el("button", { textContent: "Play" }); b.onclick = () => play(j.id); td.append(b);
       } else if (j.error) { td.textContent = j.error; td.className = "muted"; }
       tr.append(td); body.append(tr);
     }
-  } catch (e) { $("msg").textContent = e.message; }
+  } catch (e) { say(e.message, true); }
 }
-
 function play(id) {
   const box = $("player"); box.hidden = false; box.replaceChildren();
-  const v = document.createElement("video"); v.controls = true; v.id = "video";
-  v.src = "/jobs/" + encodeURIComponent(id) + "/video?key=" + encodeURIComponent(key);
-  box.append(v);
+  const q = "?key=" + encodeURIComponent(key);
+  const v = el("video", { controls: true, id: "video" });
+  v.src = "/jobs/" + encodeURIComponent(id) + "/video" + q;
+  const srt = el("a", { href: "/jobs/" + encodeURIComponent(id) + "/subtitles.srt" + q, textContent: "Download subtitles (.srt)", style: "color:var(--accent)" });
+  box.append(el("b", { textContent: "Job " + id }), v, srt);
+  box.scrollIntoView({ behavior: "smooth" });
 }
 
-$("save").onclick = () => { key = $("key").value.trim(); try { sessionStorage.setItem("clipforge-key", key); } catch (e) {} refresh(); };
+$("save").onclick = () => { key = $("key").value.trim(); try { sessionStorage.setItem("clipforge-key", key); } catch (e) {} loadCharacters(); refresh(); };
 
 $("run-example").onclick = async () => {
   try {
@@ -92,11 +238,15 @@ $("run-example").onclick = async () => {
         { action: "Mai stops and looks up at the sky", camera: "close-up", dialogue: "It finally stopped.", duration: 2, character_ids: [ch.id] }
       ] }) });
     const batch = await api("/batches", { method: "POST", body: JSON.stringify({ storyboard_ids: [sb.id], budget_usd: 1 }) });
-    $("msg").textContent = "queued " + batch.job_ids.join(", ");
+    say("queued " + batch.job_ids.join(", "));
+    loadCharacters();
     refresh();
-  } catch (e) { $("msg").textContent = e.message; }
+  } catch (e) { say(e.message, true); }
 };
 
+addScene({ action: "Walks along the river under colorful lanterns", camera: "tracking shot", duration: 3 });
+addScene({ action: "Stops and smiles at the camera", camera: "close-up", dialogue: "Chào mừng đến Hội An", duration: 3 });
+loadCharacters();
 refresh();
 setInterval(refresh, 1500);
 </script>

@@ -20,7 +20,7 @@ Built with Python 3.12, FastAPI, httpx, SQLite and FFmpeg. A mock provider rende
 | QC | `ffprobe` checks for a video stream, the duration and the orientation; `blackdetect` catches mostly black clips. A failed clip is generated again with the next seed (`QC_RETRIES`). |
 | Output | FFmpeg trims and scales every clip, adds silent audio where a clip has none, joins them with `concat` and writes an MP4, a JPG thumbnail and an SRT file built from the scene dialogue. |
 | Automation | `POST /hooks/n8n/batch` for n8n / Make: HMAC-SHA256 signature over `timestamp.body`, 5-minute window, `X-Idempotency-Key` so a retried request does not create the same jobs twice. When a job finishes, a signed callback goes to `callback_url`; only hosts in `CALLBACK_ALLOWED_HOSTS` are allowed. Sample workflow: [examples/n8n-workflow.json](examples/n8n-workflow.json). |
-| Dashboard | `/`: job list, cost, cache hits, video player. Covered by a Playwright test. |
+| Dashboard | `/`: add characters, build a storyboard scene by scene, preview the final prompts and cost, generate, then watch the video and download subtitles. Job list with cost and cache hits. Covered by a Playwright test. |
 
 ## Run
 

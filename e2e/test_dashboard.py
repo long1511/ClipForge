@@ -69,3 +69,26 @@ def test_run_example_and_play_video(server):
                 timeout=20_000).json_value()
             assert 3.5 <= duration <= 4.5  # two 2-second scenes
         browser.close()
+
+
+def test_form_builds_storyboard_previews_and_generates(server):
+    with playwright.sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.goto(server)
+        page.fill("#key", "e2e-key")
+        page.click("#save")
+        page.fill("#char-name", "Lan")
+        page.fill("#char-desc", "long black hair, white ao dai")
+        page.click("#add-char")
+        for box in page.locator(".scene").all():
+            box.locator("label.chip", has_text="Lan").locator("input").check()
+        page.click("#preview")
+        first = page.locator("#preview-box .prompt").first
+        playwright.expect(first).to_contain_text("Lan: long black hair, white ao dai")
+        playwright.expect(page.locator("#preview-box")).to_contain_text("Estimated cost")
+        page.click("#run")
+        playwright.expect(page.locator("#msg")).to_contain_text("queued", timeout=10_000)
+        row = page.locator("#jobs tr").first
+        playwright.expect(row.locator("td.done")).to_have_text("done", timeout=60_000)
+        browser.close()
