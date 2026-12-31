@@ -4,125 +4,277 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ClipForge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#4ade80; --bad:#f87171; }
+  :root {
+    --bg: #0b0f17; --panel: #121826; --panel-2: #0f1522; --line: #1f2a3d; --line-2: #2b3953;
+    --text: #e6ebf5; --muted: #8b98b0; --dim: #5d6a82;
+    --brand: #7c5cff; --brand-2: #22d3ee; --ok: #34d399; --warn: #fbbf24; --bad: #f87171;
+    --radius: 12px;
+  }
   * { box-sizing: border-box; }
-  body { margin:0; font:14px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--text); }
-  main { max-width: 1000px; margin: 0 auto; padding: 16px; }
-  h1 { font-size: 20px; margin: 8px 0 16px; }
-  h2 { font-size: 15px; margin: 0 0 10px; }
-  .card { background:var(--card); border-radius:8px; padding:12px 16px; margin-bottom:12px; }
-  input, select, textarea, button { font:inherit; padding:6px 10px; border-radius:6px; border:1px solid var(--line); background:#0b1222; color:var(--text); }
-  textarea { width:100%; resize:vertical; min-height:38px; }
-  button { background:var(--accent); color:#0f172a; border:0; cursor:pointer; font-weight:600; }
-  button.ghost { background:transparent; color:var(--accent); border:1px solid var(--accent); }
-  button.danger { background:transparent; color:var(--bad); border:1px solid var(--bad); padding:4px 8px; }
-  button:disabled { opacity:.5; cursor:wait; }
-  label { color:var(--muted); font-size:12px; display:block; margin-bottom:2px; }
-  table { width:100%; border-collapse: collapse; }
-  th, td { text-align:left; padding:6px 4px; border-bottom:1px solid var(--line); vertical-align:top; }
-  .done { color:var(--ok); } .failed { color:var(--bad); } .muted { color:var(--muted); }
-  video { width:100%; max-height:460px; background:#000; border-radius:6px; margin-top:8px; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; }
-  .scene { border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:8px; }
-  .scene-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
-  .chips { display:flex; flex-wrap:wrap; gap:6px; }
-  .chip { border:1px solid var(--line); border-radius:14px; padding:2px 10px; font-size:12px; display:flex; gap:4px; align-items:center; }
-  .prompt { background:#0b1222; border:1px solid var(--line); border-radius:6px; padding:8px; margin:6px 0; font-size:13px; white-space:pre-wrap; }
-  .err { color:var(--bad); }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 14px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: var(--brand-2); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+
+  /* top bar */
+  .topbar { position: sticky; top: 0; z-index: 20; background: rgba(11,15,23,.85); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .topbar-in { max-width: 1280px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
+  .logo-mark { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, var(--brand), var(--brand-2)); display: grid; place-items: center; }
+  .logo-mark svg { width: 16px; height: 16px; fill: #fff; }
+  .logo small { display: block; font-weight: 500; font-size: 11.5px; color: var(--muted); letter-spacing: 0; }
+  .spacer { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+  .dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(52,211,153,.15); }
+  .keybox { display: flex; gap: 6px; align-items: center; }
+
+  /* layout */
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .stat .k { color: var(--muted); font-size: 12.5px; }
+  .stat .v { font-size: 22px; font-weight: 700; margin-top: 2px; letter-spacing: -.02em; }
+  .stat .s { color: var(--dim); font-size: 12px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .side { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 18px; }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+  .card-h { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .card-h h2 { font-size: 14.5px; margin: 0; font-weight: 600; }
+  .step { width: 22px; height: 22px; border-radius: 7px; background: rgba(124,92,255,.15); color: #b9a8ff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  .card-h .hint { color: var(--muted); font-size: 12.5px; }
+  .card-b { padding: 16px; }
+  .mt { margin-top: 14px; }
+
+  /* form controls */
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
+  .input, select.input, textarea.input { width: 100%; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 9px; padding: 8px 11px; outline: none; transition: border-color .15s, box-shadow .15s; }
+  textarea.input { resize: vertical; min-height: 64px; }
+  .input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(124,92,255,.18); }
+  .input::placeholder { color: var(--dim); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .cols-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 9px; padding: 8px 14px; border: 1px solid transparent; cursor: pointer; font-weight: 600; font-size: 13.5px; transition: filter .15s, background .15s; white-space: nowrap; }
+  .btn svg { width: 15px; height: 15px; }
+  .btn-primary { background: linear-gradient(135deg, var(--brand), #5b8cff); color: #fff; }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-ghost { background: transparent; border-color: var(--line-2); color: var(--text); }
+  .btn-ghost:hover { background: #172033; }
+  .btn-sm { padding: 5px 10px; font-size: 12.5px; border-radius: 8px; }
+  .btn-icon { background: transparent; border: 1px solid var(--line-2); color: var(--muted); padding: 5px 8px; border-radius: 8px; cursor: pointer; }
+  .btn-icon:hover { color: var(--bad); border-color: var(--bad); }
+  .btn:disabled { opacity: .55; cursor: wait; }
+
+  /* characters */
+  .chars { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .char { display: flex; gap: 10px; align-items: center; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; max-width: 100%; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #fff; flex: none; }
+  .char b { font-size: 13px; } .char div { min-width: 0; }
+  .char span { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+  .empty { color: var(--dim); font-size: 13px; }
+
+  /* scenes */
+  .scene { border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); padding: 12px; margin-bottom: 10px; }
+  .scene-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .scene-no { font-weight: 600; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+  .scene-no i { font-style: normal; color: var(--dim); font-weight: 500; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-2); border-radius: 999px; padding: 3px 10px 3px 6px; font-size: 12.5px; cursor: pointer; user-select: none; color: var(--muted); margin: 0; }
+  .field label.chip { display: inline-flex; margin: 0; font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .chip input { accent-color: var(--brand); margin: 0; }
+  .chip:has(input:checked) { border-color: var(--brand); color: var(--text); background: rgba(124,92,255,.12); }
+  .builder-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+
+  /* preview */
+  .cost { display: flex; align-items: baseline; gap: 8px; }
+  .cost b { font-size: 26px; letter-spacing: -.02em; }
+  .prompt { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 12.8px; color: #cdd6e6; }
+  .prompt .tag { display: inline-block; font-size: 11px; font-weight: 600; color: #b9a8ff; background: rgba(124,92,255,.12); border-radius: 6px; padding: 1px 7px; margin-bottom: 5px; }
+  .placeholder { border: 1px dashed var(--line-2); border-radius: 10px; padding: 22px; text-align: center; color: var(--dim); font-size: 13px; }
+
+  /* player */
+  video { width: 100%; max-height: 520px; background: #000; border-radius: 10px; display: block; }
+  .player-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .qc-list { margin-top: 12px; display: grid; gap: 6px; }
+  .qc { display: grid; grid-template-columns: 70px 1fr auto; gap: 10px; align-items: center; font-size: 12.5px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  .qc .muted { color: var(--muted); }
+
+  /* jobs */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; font-weight: 500; color: var(--muted); padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; font-size: 13px; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: #141c2c; }
+  .thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: var(--panel-2); border: 1px solid var(--line); display: block; }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; color: var(--muted); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; text-transform: capitalize; }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .badge.done { color: var(--ok); background: rgba(52,211,153,.1); }
+  .badge.failed { color: var(--bad); background: rgba(248,113,113,.1); }
+  .badge.running { color: var(--brand-2); background: rgba(34,211,238,.1); }
+  .badge.queued { color: var(--warn); background: rgba(251,191,36,.1); }
+  .err-text { color: var(--bad); font-size: 12px; max-width: 320px; }
+
+  /* toast */
+  #msg { position: fixed; right: 20px; bottom: 20px; max-width: 420px; background: #18233a; border: 1px solid var(--line-2); border-left: 3px solid var(--brand-2); border-radius: 10px; padding: 10px 14px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.4); opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; z-index: 50; }
+  #msg.show { opacity: 1; transform: none; }
+  #msg.err { border-left-color: var(--bad); }
+
+  @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } .side { position: static; } .stats { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 640px) { .cols, .cols-2 { grid-template-columns: 1fr; } .wrap { padding: 14px; } .topbar-in { padding: 10px 14px; } .hide-sm { display: none; } th, td { padding: 8px 10px; } }
 </style>
 </head>
 <body>
-<main>
-  <h1>ClipForge</h1>
+<div class="topbar"><div class="topbar-in">
+  <div class="logo">
+    <div class="logo-mark"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
+    <div>ClipForge<small>Storyboard → AI video pipeline</small></div>
+  </div>
+  <span class="pill" id="provider"><span class="dot" id="provider-dot"></span><span id="provider-text">connecting…</span></span>
+  <div class="spacer"></div>
+  <div class="keybox">
+    <input id="key" class="input" type="password" autocomplete="off" placeholder="API key" style="width:170px">
+    <button id="save" class="btn btn-ghost">Connect</button>
+    <button id="run-example" class="btn btn-ghost hide-sm" title="Queue a 2-scene sample storyboard">Run sample</button>
+  </div>
+</div></div>
 
-  <div class="card row">
-    <label for="key" style="margin:0">API key</label>
-    <input id="key" type="password" autocomplete="off" placeholder="X-API-Key">
-    <button id="save">Save</button>
-    <button id="run-example" class="ghost">Run example storyboard</button>
-    <span id="msg" class="muted"></span>
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><div class="k">Videos done</div><div class="v" id="st-done">–</div><div class="s" id="st-jobs">no jobs yet</div></div>
+    <div class="stat"><div class="k">Spent on generation</div><div class="v" id="st-spent">–</div><div class="s">all jobs, USD</div></div>
+    <div class="stat"><div class="k">Clips reused from cache</div><div class="v" id="st-cache">–</div><div class="s">generations not paid twice</div></div>
+    <div class="stat"><div class="k">Average job time</div><div class="v" id="st-time">–</div><div class="s">queue → final MP4</div></div>
   </div>
 
-  <div class="card">
-    <h2>1. Characters</h2>
-    <div class="row">
-      <input id="char-name" placeholder="Name (e.g. Lan)" style="flex:0 1 160px">
-      <input id="char-desc" placeholder="Fixed look: hair, clothes, accessories…" style="flex:1 1 300px">
-      <button id="add-char">Add character</button>
+  <div class="grid">
+    <div>
+      <section class="card">
+        <div class="card-h"><span class="step">1</span><h2>Characters</h2><span class="hint">described once, repeated in every scene prompt</span></div>
+        <div class="card-b">
+          <div class="row">
+            <div class="field" style="flex:0 1 170px"><label for="char-name">Name</label><input id="char-name" class="input" placeholder="Lan"></div>
+            <div class="field" style="flex:1 1 280px"><label for="char-desc">Fixed look</label><input id="char-desc" class="input" placeholder="long black hair, white ao dai, paper fan"></div>
+            <button id="add-char" class="btn btn-primary">Add</button>
+          </div>
+          <div id="char-list" class="chars"><span class="empty">No characters yet.</span></div>
+        </div>
+      </section>
+
+      <section class="card mt">
+        <div class="card-h"><span class="step">2</span><h2>Storyboard</h2><span class="hint">one scene = one generated clip</span></div>
+        <div class="card-b">
+          <div class="cols-2">
+            <div class="field"><label for="sb-title">Title</label><input id="sb-title" class="input" value="Hoi An evening"></div>
+            <div class="field"><label for="sb-aspect">Format</label>
+              <select id="sb-aspect" class="input"><option value="9:16">9:16 · TikTok, Reels, Shorts</option><option value="16:9">16:9 · YouTube</option></select></div>
+          </div>
+          <div class="field mt"><label for="sb-style">Visual style</label><input id="sb-style" class="input" value="cinematic, warm lantern light, 35mm film look"></div>
+          <div class="cols mt">
+            <div class="field"><label for="sb-negative">Negative prompt</label><input id="sb-negative" class="input" value="text, watermark, distorted hands"></div>
+            <div class="field"><label for="sb-seed">Seed</label><input id="sb-seed" class="input" type="number" min="0" value="0"></div>
+            <div class="field"><label for="sb-budget">Budget (USD)</label><input id="sb-budget" class="input" type="number" min="0.01" step="0.01" value="1"></div>
+          </div>
+          <div class="mt" id="scenes"></div>
+          <div class="builder-foot">
+            <button id="add-scene" class="btn btn-ghost btn-sm">+ Add scene</button>
+            <span class="spacer"></span>
+            <button id="preview" class="btn btn-ghost">Preview prompts &amp; cost</button>
+            <button id="run" class="btn btn-primary"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Generate video</button>
+          </div>
+        </div>
+      </section>
     </div>
-    <div id="char-list" class="chips" style="margin-top:8px"></div>
+
+    <aside class="side">
+      <section class="card">
+        <div class="card-h"><span class="step">3</span><h2>Preview</h2><span class="hint">nothing is generated or billed</span></div>
+        <div class="card-b" id="preview-box"><div class="placeholder">Click “Preview prompts &amp; cost” to see the exact prompt for each scene.</div></div>
+      </section>
+      <section class="card" id="player" hidden>
+        <div class="card-h"><span class="step">▶</span><h2 id="player-title">Result</h2></div>
+        <div class="card-b" id="player-body"></div>
+      </section>
+    </aside>
   </div>
 
-  <div class="card">
-    <h2>2. Storyboard</h2>
-    <div class="grid">
-      <div><label for="sb-title">Title</label><input id="sb-title" value="Hoi An evening" style="width:100%"></div>
-      <div><label for="sb-style">Style</label><input id="sb-style" value="cinematic, warm lantern light, 35mm film look" style="width:100%"></div>
-      <div><label for="sb-aspect">Aspect ratio</label><select id="sb-aspect" style="width:100%"><option value="9:16">9:16 (TikTok, Reels, Shorts)</option><option value="16:9">16:9 (YouTube)</option></select></div>
-      <div><label for="sb-negative">Negative prompt</label><input id="sb-negative" value="text, watermark, distorted hands" style="width:100%"></div>
-      <div><label for="sb-seed">Seed</label><input id="sb-seed" type="number" min="0" value="0" style="width:100%"></div>
-      <div><label for="sb-budget">Budget (USD)</label><input id="sb-budget" type="number" min="0.01" step="0.01" value="1" style="width:100%"></div>
+  <section class="card mt">
+    <div class="card-h"><span class="step">4</span><h2>Jobs</h2><span class="hint">refreshes automatically</span></div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th></th><th>Job</th><th>Status</th><th>Spent</th><th class="hide-sm">Generations</th><th class="hide-sm">Cache hits</th><th class="hide-sm">Time</th><th></th></tr></thead>
+        <tbody id="jobs"><tr><td colspan="8" class="empty" style="text-align:center;padding:26px">Connect with your API key to see jobs.</td></tr></tbody>
+      </table>
     </div>
-    <h2 style="margin-top:14px">Scenes</h2>
-    <div id="scenes"></div>
-    <div class="row">
-      <button id="add-scene" class="ghost">+ Add scene</button>
-      <span style="flex:1"></span>
-      <button id="preview" class="ghost">Preview prompts &amp; cost</button>
-      <button id="run">Generate video</button>
-    </div>
-    <div id="preview-box" style="margin-top:10px"></div>
-  </div>
+  </section>
+</div>
+<div id="msg" role="status" aria-live="polite"></div>
 
-  <div class="card">
-    <h2>3. Jobs</h2>
-    <table>
-      <thead><tr><th>Job</th><th>Status</th><th>Spent</th><th>Generations</th><th>Cache hits</th><th></th></tr></thead>
-      <tbody id="jobs"></tbody>
-    </table>
-  </div>
-  <div class="card" id="player" hidden></div>
-</main>
 <script>
 const $ = (id) => document.getElementById(id);
+const COLORS = ["#7c5cff", "#22d3ee", "#f472b6", "#34d399", "#fbbf24", "#60a5fa", "#fb7185"];
 let key = "";
 let characters = [];
+let toastTimer;
 try { key = sessionStorage.getItem("clipforge-key") || ""; } catch (e) {}
 $("key").value = key;
 
+function el(tag, props = {}, ...children) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "dataset") Object.assign(n.dataset, v); else if (k in n) n[k] = v; else n.setAttribute(k, v);
+  }
+  for (const c of children) if (c != null) n.append(c);
+  return n;
+}
+function say(text, isError) {
+  const m = $("msg");
+  m.textContent = text;
+  m.className = "show" + (isError ? " err" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => m.classList.remove("show"), isError ? 7000 : 3500);
+}
 async function api(path, opts = {}) {
   const res = await fetch(path, { ...opts, headers: { "Content-Type": "application/json", "X-API-Key": key, ...(opts.headers || {}) } });
   if (!res.ok) {
     let detail = "";
     try { const body = await res.json(); detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail); } catch (e) {}
-    throw new Error(path + " -> HTTP " + res.status + (detail ? ": " + detail : ""));
+    throw new Error((detail || "HTTP " + res.status) + " (" + path + ")");
   }
   return res.json();
 }
-function el(tag, props = {}, ...children) {
-  const n = document.createElement(tag);
-  Object.assign(n, props);
-  for (const c of children) n.append(c);
-  return n;
-}
-function say(text, isError) { $("msg").textContent = text; $("msg").className = isError ? "err" : "muted"; }
+const q = () => "?key=" + encodeURIComponent(key);
+const colorFor = (name) => COLORS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
+
+// ---- provider -----------------------------------------------------------------
+fetch("/healthz").then(r => r.json()).then(h => {
+  $("provider-dot").classList.add("on");
+  $("provider-text").textContent = h.provider + " · " + h.model;
+}).catch(() => { $("provider-text").textContent = "offline"; });
 
 // ---- characters ---------------------------------------------------------------
 async function loadCharacters() {
   if (!key) return;
   try { characters = await api("/characters"); } catch (e) { return say(e.message, true); }
-  $("char-list").replaceChildren(...characters.map(c => el("span", { className: "chip", title: c.description }, el("b", { textContent: c.name }), el("span", { className: "muted", textContent: c.description }))));
+  $("char-list").replaceChildren(...(characters.length ? characters.map(c => el("div", { className: "char", title: c.description },
+      el("div", { className: "avatar", style: "background:" + colorFor(c.name) }, c.name.slice(0, 1).toUpperCase()),
+      el("div", {}, el("b", { textContent: c.name }), el("span", { textContent: c.description }))))
+    : [el("span", { className: "empty", textContent: "No characters yet." })]));
   document.querySelectorAll(".scene").forEach(renderSceneChars);
 }
 $("add-char").onclick = async () => {
   const name = $("char-name").value.trim(), description = $("char-desc").value.trim();
-  if (!name || !description) return say("Character needs a name and a description", true);
+  if (!name || !description) return say("A character needs a name and a fixed look.", true);
   try {
     await api("/characters", { method: "POST", body: JSON.stringify({ name, description }) });
     $("char-name").value = ""; $("char-desc").value = "";
-    say("Added character " + name);
+    say("Character “" + name + "” added");
     loadCharacters();
   } catch (e) { say(e.message, true); }
 };
@@ -132,28 +284,30 @@ function renderSceneChars(box) {
   const holder = box.querySelector(".scene-chars");
   const checked = new Set([...holder.querySelectorAll("input:checked")].map(i => i.value));
   holder.replaceChildren(...(characters.length ? characters.map(c => el("label", { className: "chip" },
-      el("input", { type: "checkbox", value: c.id, checked: checked.has(c.id) || (box.dataset.fresh === "1" && characters.length === 1) }),
-      c.name)) : [el("span", { className: "muted", textContent: "Add a character first (optional)" })]));
-  box.dataset.fresh = "0";
+      el("input", { type: "checkbox", value: c.id, checked: checked.has(c.id) }),
+      el("span", { className: "avatar", style: "width:18px;height:18px;font-size:10px;background:" + colorFor(c.name) }, c.name.slice(0, 1).toUpperCase()),
+      c.name))
+    : [el("span", { className: "empty", textContent: "Add a character above to put it in this scene (optional)." })]));
 }
 function addScene(data = {}) {
-  const box = el("div", { className: "scene" });
-  box.dataset.fresh = "1";
-  const remove = el("button", { className: "danger", textContent: "Remove", type: "button" });
+  const remove = el("button", { className: "btn-icon", type: "button", title: "Remove scene", textContent: "✕" });
+  const box = el("div", { className: "scene" },
+    el("div", { className: "scene-head" }, el("div", { className: "scene-no" }), remove),
+    el("div", { className: "field" }, el("label", { textContent: "Action" }),
+      el("textarea", { className: "input s-action", value: data.action || "", placeholder: "What happens in this shot" })),
+    el("div", { className: "cols mt" },
+      el("div", { className: "field" }, el("label", { textContent: "Camera" }), el("input", { className: "input s-camera", value: data.camera || "", placeholder: "close-up, tracking shot…" })),
+      el("div", { className: "field" }, el("label", { textContent: "Dialogue (optional)" }), el("input", { className: "input s-dialogue", value: data.dialogue || "" })),
+      el("div", { className: "field" }, el("label", { textContent: "Duration · seconds (≤ 8)" }), el("input", { className: "input s-duration", type: "number", min: "1", max: "8", step: "0.5", value: data.duration || 3 }))),
+    el("div", { className: "field mt" }, el("label", { textContent: "Characters in this scene" }), el("div", { className: "chips scene-chars" })));
   remove.onclick = () => { box.remove(); numberScenes(); };
-  box.append(
-    el("div", { className: "scene-head" }, el("b", { className: "scene-no" }), remove),
-    el("label", { textContent: "Action" }), el("textarea", { className: "s-action", value: data.action || "", placeholder: "What happens in this shot" }),
-    el("div", { className: "grid", style: "margin-top:6px" },
-      el("div", {}, el("label", { textContent: "Camera" }), el("input", { className: "s-camera", value: data.camera || "", placeholder: "close-up, tracking shot…", style: "width:100%" })),
-      el("div", {}, el("label", { textContent: "Dialogue (optional)" }), el("input", { className: "s-dialogue", value: data.dialogue || "", style: "width:100%" })),
-      el("div", {}, el("label", { textContent: "Duration (s, max 8)" }), el("input", { className: "s-duration", type: "number", min: "1", max: "8", step: "0.5", value: data.duration || 3, style: "width:100%" }))),
-    el("label", { textContent: "Characters in this scene", style: "margin-top:6px" }), el("div", { className: "chips scene-chars" }));
   $("scenes").append(box);
   renderSceneChars(box);
   numberScenes();
 }
-function numberScenes() { document.querySelectorAll(".scene .scene-no").forEach((n, i) => n.textContent = "Scene " + (i + 1)); }
+function numberScenes() {
+  document.querySelectorAll(".scene .scene-no").forEach((n, i) => n.replaceChildren("Scene " + (i + 1), el("i", { textContent: "· 1 clip" })));
+}
 $("add-scene").onclick = () => addScene();
 
 function readStoryboard() {
@@ -164,23 +318,20 @@ function readStoryboard() {
     duration: Number(box.querySelector(".s-duration").value),
     character_ids: [...box.querySelectorAll(".scene-chars input:checked")].map(i => i.value),
   }));
-  if (!scenes.length) throw new Error("Add at least one scene");
-  scenes.forEach((s, i) => { if (!s.action) throw new Error("Scene " + (i + 1) + " needs an action"); });
+  if (!scenes.length) throw new Error("Add at least one scene.");
+  scenes.forEach((s, i) => { if (!s.action) throw new Error("Scene " + (i + 1) + " needs an action."); });
   return { title: $("sb-title").value.trim(), style: $("sb-style").value.trim(), aspect_ratio: $("sb-aspect").value,
            negative_prompt: $("sb-negative").value.trim(), seed: Number($("sb-seed").value) || 0, scenes };
 }
-async function saveStoryboard() {
-  const sb = await api("/storyboards", { method: "POST", body: JSON.stringify(readStoryboard()) });
-  return sb.id;
-}
+async function saveStoryboard() { return (await api("/storyboards", { method: "POST", body: JSON.stringify(readStoryboard()) })).id; }
+
 $("preview").onclick = async () => {
   try {
     const sid = await saveStoryboard();
     const p = await api("/storyboards/" + encodeURIComponent(sid) + "/preview");
     $("preview-box").replaceChildren(
-      el("div", {}, el("b", { textContent: "Estimated cost: $" + p.estimated_cost_usd.toFixed(2) }), el("span", { className: "muted", textContent: " · provider " + p.provider + " · nothing generated yet" })),
-      ...p.prompts.map((t, i) => el("div", { className: "prompt" }, el("b", { textContent: "Scene " + (i + 1) + ": " }), t)));
-    say("Preview ready");
+      el("div", { className: "cost" }, el("b", { textContent: "$" + p.estimated_cost_usd.toFixed(2) }), el("span", { className: "hint", style: "color:var(--muted)", textContent: "Estimated cost · " + p.prompts.length + " clips · " + p.provider })),
+      ...p.prompts.map((t, i) => el("div", { className: "prompt" }, el("div", { className: "tag", textContent: "Scene " + (i + 1) }), el("div", { textContent: t }))));
   } catch (e) { say(e.message, true); }
 };
 $("run").onclick = async () => {
@@ -195,37 +346,74 @@ $("run").onclick = async () => {
 };
 
 // ---- jobs ---------------------------------------------------------------------
-function cell(text, cls) { const td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; return td; }
+function td(content, cls) { const c = el("td", cls ? { className: cls } : {}); if (content != null) c.append(content); return c; }
 async function refresh() {
   if (!key) return;
-  try {
-    const jobs = await api("/jobs");
-    const body = $("jobs"); body.replaceChildren();
-    for (const j of jobs) {
-      const tr = document.createElement("tr");
-      tr.dataset.job = j.id;
-      const r = j.report || {};
-      tr.append(cell(j.id), cell(j.status, j.status), cell("$" + (j.spent_usd || 0).toFixed(2)),
-                cell(r.generations ?? "-"), cell(r.cache_hits ?? "-"));
-      const td = document.createElement("td");
-      if (j.has_video) {
-        const b = el("button", { textContent: "Play" }); b.onclick = () => play(j.id); td.append(b);
-      } else if (j.error) { td.textContent = j.error; td.className = "muted"; }
-      tr.append(td); body.append(tr);
+  let jobs;
+  try { jobs = await api("/jobs"); } catch (e) { return say(e.message, true); }
+  const done = jobs.filter(j => j.status === "done");
+  const times = done.map(j => (j.report || {}).seconds).filter(Boolean);
+  $("st-done").textContent = done.length;
+  $("st-jobs").textContent = jobs.length + " job" + (jobs.length === 1 ? "" : "s") + " total";
+  $("st-spent").textContent = "$" + jobs.reduce((a, j) => a + (j.spent_usd || 0), 0).toFixed(2);
+  $("st-cache").textContent = jobs.reduce((a, j) => a + ((j.report || {}).cache_hits || 0), 0);
+  $("st-time").textContent = times.length ? (times.reduce((a, b) => a + b, 0) / times.length).toFixed(1) + "s" : "–";
+
+  const body = $("jobs");
+  if (!jobs.length) {
+    body.replaceChildren(el("tr", {}, el("td", { colSpan: 8, className: "empty", style: "text-align:center;padding:26px", textContent: "No jobs yet. Build a storyboard and press Generate." })));
+    return;
+  }
+  body.replaceChildren(...jobs.map(j => {
+    const r = j.report || {};
+    const thumb = j.has_video ? el("img", { className: "thumb", src: "/jobs/" + encodeURIComponent(j.id) + "/thumbnail.jpg" + q(), alt: "", loading: "lazy" }) : el("div", { className: "thumb" });
+    const status = el("td", { className: j.status }, el("span", { className: "badge " + j.status, textContent: j.status }));
+    const action = el("td", { style: "text-align:right" });
+    if (j.has_video) {
+      const b = el("button", { className: "btn btn-ghost btn-sm", textContent: "Play" });
+      b.onclick = () => play(j);
+      action.append(b);
+    } else if (j.error) {
+      action.append(el("div", { className: "err-text", textContent: j.error }));
     }
-  } catch (e) { say(e.message, true); }
-}
-function play(id) {
-  const box = $("player"); box.hidden = false; box.replaceChildren();
-  const q = "?key=" + encodeURIComponent(key);
-  const v = el("video", { controls: true, id: "video" });
-  v.src = "/jobs/" + encodeURIComponent(id) + "/video" + q;
-  const srt = el("a", { href: "/jobs/" + encodeURIComponent(id) + "/subtitles.srt" + q, textContent: "Download subtitles (.srt)", style: "color:var(--accent)" });
-  box.append(el("b", { textContent: "Job " + id }), v, srt);
-  box.scrollIntoView({ behavior: "smooth" });
+    return el("tr", { dataset: { job: j.id } }, td(thumb), td(el("span", { className: "mono", textContent: j.id })), status,
+      td("$" + (j.spent_usd || 0).toFixed(2)), td(String(r.generations ?? "–"), "hide-sm"), td(String(r.cache_hits ?? "–"), "hide-sm"),
+      td(r.seconds != null ? r.seconds + "s" : "–", "hide-sm"), action);
+  }));
 }
 
-$("save").onclick = () => { key = $("key").value.trim(); try { sessionStorage.setItem("clipforge-key", key); } catch (e) {} loadCharacters(); refresh(); };
+async function play(job) {
+  const id = job.id;
+  $("player").hidden = false;
+  $("player-title").textContent = "Result · " + id;
+  const v = el("video", { controls: true, id: "video", playsInline: true });
+  v.src = "/jobs/" + encodeURIComponent(id) + "/video" + q();
+  const r = job.report || {};
+  $("player-body").replaceChildren(v,
+    el("div", { className: "player-meta" },
+      el("span", { className: "hint", style: "color:var(--muted)", textContent: "$" + (job.spent_usd || 0).toFixed(2) + " · " + (r.generations ?? 0) + " generations · " + (r.cache_hits ?? 0) + " from cache" }),
+      el("a", { className: "btn btn-ghost btn-sm", href: "/jobs/" + encodeURIComponent(id) + "/subtitles.srt" + q(), textContent: "Subtitles (.srt)", style: "text-decoration:none" })),
+    el("div", { className: "qc-list", id: "qc-list" }));
+  $("player").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  try {
+    const detail = await api("/jobs/" + encodeURIComponent(id));
+    const rows = detail.clips.map((c, i) => {
+      const qc = c.qc || {};
+      const info = c.status === "cached" ? "reused from cache · $0.00"
+        : (qc.width ? qc.width + "×" + qc.height + " · " + (qc.duration || 0).toFixed(1) + "s · black " + Math.round((qc.black_ratio || 0) * 100) + "%" + (qc.has_audio ? " · audio" : "") : (c.error || ""));
+      const cls = c.status === "ok" || c.status === "cached" ? "done" : "failed";
+      return el("div", { className: "qc" }, el("span", { className: "badge " + cls, textContent: c.status }), el("span", { className: "muted", textContent: "clip " + (i + 1) + " · seed " + c.seed + " · " + info }), el("span", { textContent: "$" + (c.cost_usd || 0).toFixed(2) }));
+    });
+    $("qc-list").replaceChildren(el("div", { className: "hint", style: "color:var(--muted);font-size:12px", textContent: "Automatic quality check per clip" }), ...rows);
+  } catch (e) { /* details are optional */ }
+}
+
+$("save").onclick = () => {
+  key = $("key").value.trim();
+  try { sessionStorage.setItem("clipforge-key", key); } catch (e) {}
+  loadCharacters(); refresh();
+  say(key ? "Connected" : "Enter an API key", !key);
+};
 
 $("run-example").onclick = async () => {
   try {
@@ -239,8 +427,7 @@ $("run-example").onclick = async () => {
       ] }) });
     const batch = await api("/batches", { method: "POST", body: JSON.stringify({ storyboard_ids: [sb.id], budget_usd: 1 }) });
     say("queued " + batch.job_ids.join(", "));
-    loadCharacters();
-    refresh();
+    loadCharacters(); refresh();
   } catch (e) { say(e.message, true); }
 };
 
@@ -248,7 +435,7 @@ addScene({ action: "Walks along the river under colorful lanterns", camera: "tra
 addScene({ action: "Stops and smiles at the camera", camera: "close-up", dialogue: "Chào mừng đến Hội An", duration: 3 });
 loadCharacters();
 refresh();
-setInterval(refresh, 1500);
+setInterval(refresh, 2000);
 </script>
 </body>
 </html>

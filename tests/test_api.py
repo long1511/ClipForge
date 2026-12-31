@@ -102,6 +102,9 @@ def test_batch_runs_in_background_and_serves_video(client):
     assert client.get(f"/jobs/{jobs[0]['id']}/video").status_code == 401
     srt = client.get(f"/jobs/{jobs[0]['id']}/subtitles.srt", headers=H)
     assert "Hi" in srt.text
+    thumb = client.get(f"/jobs/{jobs[0]['id']}/thumbnail.jpg?key=test-key")
+    assert thumb.status_code == 200 and thumb.headers["content-type"] == "image/jpeg"
+    assert thumb.content[:2] == b"\xff\xd8"  # JPEG magic bytes
 
 
 def test_batch_rejects_callback_hosts_outside_allowlist(client):

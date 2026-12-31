@@ -239,6 +239,13 @@ def create_app(settings: Settings | None = None, provider: VideoProvider | None 
     def get_subtitles(jid: str) -> FileResponse:
         return FileResponse(job_file(jid, "subtitles_path"), media_type="application/x-subrip")
 
+    @app.get("/jobs/{jid}/thumbnail.jpg", dependencies=[Depends(require_key_or_query)])
+    def get_thumbnail(jid: str) -> FileResponse:
+        thumb = job_file(jid, "output_path").with_suffix(".jpg")
+        if not thumb.is_file():
+            raise HTTPException(404, "thumbnail not ready")
+        return FileResponse(thumb, media_type="image/jpeg")
+
     @app.post("/hooks/n8n/batch", status_code=202)
     async def n8n_batch(request: Request) -> dict:
         """Entry point for n8n / Make: same as POST /batches with storyboards inline.
